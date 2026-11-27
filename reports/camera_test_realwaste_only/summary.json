@@ -1,0 +1,176 @@
+{
+  "images": 10,
+  "labeled_images": 10,
+  "correct": 6,
+  "accuracy": 0.6,
+  "disposal_accuracy": 1.0,
+  "per_class": {
+    "Cardboard": {
+      "support": 1,
+      "correct": 1,
+      "recall": 1.0
+    },
+    "Food Organics": {
+      "support": 0,
+      "correct": 0,
+      "recall": null
+    },
+    "Glass": {
+      "support": 3,
+      "correct": 2,
+      "recall": 0.6666666666666666
+    },
+    "Metal": {
+      "support": 1,
+      "correct": 0,
+      "recall": 0.0
+    },
+    "Miscellaneous Trash": {
+      "support": 0,
+      "correct": 0,
+      "recall": null
+    },
+    "Paper": {
+      "support": 2,
+      "correct": 0,
+      "recall": 0.0
+    },
+    "Plastic": {
+      "support": 2,
+      "correct": 2,
+      "recall": 1.0
+    },
+    "Textile Trash": {
+      "support": 1,
+      "correct": 1,
+      "recall": 1.0
+    },
+    "Vegetation": {
+      "support": 0,
+      "correct": 0,
+      "recall": null
+    }
+  },
+  "confusion_matrix": [
+    [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  ],
+  "dataset_kind": "external_unseen",
+  "classes": [
+    "Cardboard",
+    "Food Organics",
+    "Glass",
+    "Metal",
+    "Miscellaneous Trash",
+    "Paper",
+    "Plastic",
+    "Textile Trash",
+    "Vegetation"
+  ],
+  "checkpoint_sha256": "01538fa040b74d7b70620edccf8bc345a7e54db442aab5972b948d5e6ef208a8",
+  "splits_sha256": "f9e7009d12ed25bac595b4ca82ea7d7d536def7e7ffca3da1be52a87514d6ba4",
+  "device": "cpu",
+  "preprocessing": "ImageClassification(\n    crop_size=[224]\n    resize_size=[256]\n    mean=[0.485, 0.456, 0.406]\n    std=[0.229, 0.224, 0.225]\n    interpolation=InterpolationMode.BILINEAR\n)",
+  "torch": "2.14.1",
+  "torchvision": "0.29.1",
+  "python": "3.13.1",
+  "git_revision": "db7db8ed9f618c8a494a1b132a720b2c19a36a81",
+  "manifest_sha256": "6b9155fcd12214050d8db78de21b5eda293c048c4bae76b9df6fa61c291e3df1"
+}

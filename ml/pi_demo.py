@@ -15,6 +15,7 @@ Useful options:
     --no-led          skip the Arduino
     --auto            start with auto-detect on
     --threshold 0.60  below this confidence the result is "Needs review"
+    --review-rule any|compost  which results can be flagged (default any)
 
 Keys: Space = scan, A = toggle auto-detect, Q or Escape = quit.
 """
@@ -127,10 +128,11 @@ class Arduino:
 
 
 class Classifier:
-    def __init__(self, checkpoint, threshold):
+    def __init__(self, checkpoint, threshold, review_rule="any"):
         self.model, self.classes = load_checkpoint(checkpoint, "cpu")
         self.transform = ResNet18_Weights.DEFAULT.transforms()
         self.threshold = threshold
+        self.review_rule = review_rule  # "any": flag any low-confidence result; "compost": only Compost
 
     def predict(self, frame):
         image = Image.fromarray(np.ascontiguousarray(frame))
@@ -141,11 +143,13 @@ class Classifier:
         label = self.classes[index.item()]
         confidence = confidence.item()
         category = DISPOSAL_MAP[label]
+        low = confidence < self.threshold
+        flag = low if self.review_rule == "any" else (low and category == "Compost")
         return {
             "label": label,
             "confidence": confidence,
             "guess_category": category,
-            "category": REVIEW if confidence < self.threshold else category,
+            "category": REVIEW if flag else category,
         }
 
 
@@ -367,6 +371,8 @@ def main():
     parser.add_argument("--height", type=int, default=1280)
     parser.add_argument("--auto", action="store_true", help="start with auto-detect on")
     parser.add_argument("--threshold", type=float, default=0.60, help="below this confidence: Needs review")
+    parser.add_argument("--review-rule", choices=["any", "compost"], default="any",
+                        help="any = flag every low-confidence result; compost = only flag predicted Compost")
     parser.add_argument("--result-seconds", type=float, default=6.0)
     parser.add_argument("--diff-threshold", type=float, default=8.0, help="auto-detect: change from the empty tray (0-255)")
     parser.add_argument("--stable-threshold", type=float, default=4.0, help="auto-detect: max change between frames")
@@ -374,7 +380,7 @@ def main():
     args = parser.parse_args()
     args.fullscreen = not args.windowed
 
-    classifier = Classifier(args.checkpoint, args.threshold)
+    classifier = Classifier(args.checkpoint, args.threshold, args.review_rule)
     source = FrameSource(args.camera, args.image)
     arduino = Arduino.__new__(Arduino)
     if args.no_led:

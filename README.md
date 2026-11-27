@@ -8,12 +8,33 @@ Week 2 setup and test instructions are recorded in
 The meeting walkthrough is in [`docs/week2_demo.md`](docs/week2_demo.md).
 AI-powered computer vision system for identifying waste and recommending disposal categories.
 
+## Run the full demo (Pi camera, touch display, LEDs)
+
+`ml/pi_demo.py` shows a live camera preview with a guide box, classifies on Space, tap, or auto-detect, then shows a full-screen result (blue = Recyclable, green = Compost, red = Landfill, gray = Needs review) and sends the matching letter to the Arduino LED strip.
+
+On the Pi, from the repo root:
+
+```sh
+./run_demo.sh            # uses models/best.pt, full screen
+./run_demo.sh --auto     # start with auto-detect on
+```
+
+Final model: RealWaste-only layer4, `reports/week5_realwaste_layer4_seed42/layer4/best.pt` (87.20% class, 96.52% bin accuracy). Copy it to `models/best.pt` on the Pi.
+
+Laptop test without hardware:
+
+```sh
+python ml/pi_demo.py --camera opencv --windowed --no-led --checkpoint reports/week5_realwaste_layer4_seed42/layer4/best.pt
+```
+
+Tips: use a plain white surface and fill the guide box with the item. Results below the confidence threshold (`--threshold`, default 0.60) show "Needs review"; `--review-rule compost` limits that to predicted Compost only. Scans are logged to `captures/demo_log.csv`. Dry-run template: [`docs/dry_run_log.md`](docs/dry_run_log.md).
+
 ## Predict waste from an image or laptop webcam
 
 Install the dependencies.
 The repository includes trained experimental checkpoints documented in
 [`docs/week5_controlled_results.md`](docs/week5_controlled_results.md).
-For the laptop demo, pass `--checkpoint reports/week5_controlled_seed42/layer4/best.pt`.
+For the laptop demo, pass `--checkpoint reports/week5_realwaste_layer4_seed42/layer4/best.pt` (the final model).
 The historical default `models/resnet18_realwaste.pt` is still absent; most weight files are ignored by Git.
 The included layer4 checkpoint is an experimental model whose webcam accuracy still needs testing.
 The dataset download and pending prediction checks are documented in
