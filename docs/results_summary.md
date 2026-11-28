@@ -1,6 +1,6 @@
 # WasteSort: Model Results Summary
 
-One-page summary for the board. All numbers come from committed result files in this repo. Figures: `docs/figures/fig1_model_versions.png` and `docs/figures/fig2_camera_check.png` (PDF versions alongside for printing).
+One-page summary of the final model results. All numbers come from committed result files in this repo. Figures: `docs/figures/fig1_model_versions.png` and `docs/figures/fig2_camera_check.png` (PDF versions alongside for printing).
 
 ## The final model
 
@@ -57,4 +57,3 @@ When the model's top confidence is under **60%**, the screen asks a person to ch
 - **ResNet-18:** He et al. (2016), "Deep Residual Learning for Image Recognition"; ImageNet weights from PyTorch torchvision.
 - **Tested, not in the final model:** TrashNet (Thung & Yang, Stanford, 2016; no license stated in its repository); Garbage Classification, 12 classes (mostafaabla, Kaggle; ODbL); TACO (Proença & Simões, 2020; CC BY 4.0).
 
-**Short credits line for the board:** Data: RealWaste (Single, Iranmanesh & Raad, 2023, UCI, CC BY 4.0). Model: ResNet-18 (He et al., 2016). Also tested: TrashNet (Thung & Yang, 2016), Garbage Classification (Kaggle, ODbL), TACO (Proença & Simões, 2020, CC BY 4.0).
