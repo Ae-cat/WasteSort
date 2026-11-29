@@ -213,7 +213,8 @@ canvas.create_text(
     WIDTH // 2 + 18, 590,
     text="SCAN",
     font=("Arial Black", 20),
-    fill="#101820"
+    fill="#101820",
+    tags="scan_text"
 )
 
 # Camera icon in the scan button
@@ -226,7 +227,8 @@ camera_image = ImageTk.PhotoImage(camera_icon)
 canvas.create_image(
     145, 588,
     image=camera_image,
-    anchor="center"
+    anchor="center",
+    tags="scan_camera_icon"
 )
 
 # Landfill icon.
@@ -306,6 +308,22 @@ for tag in ("compost_label", "recycle_label", "landfill_label"):
             fill="#000000"
         )
         canvas.tag_lower(shadow, tag)
+
+# SCAN button
+def on_scan_click(event):
+    x, y = event.x, event.y
+    if 105 <= x <= 300 and 565 <= y <= 615:
+        canvas.itemconfigure(
+            "scan_camera_icon", state="hidden"
+        )
+        canvas.coords("scan_text", WIDTH // 2, 590)
+        canvas.itemconfigure(
+            "scan_text",
+            text="SCANNING...",
+            font=("Arial Black", 14)
+        )
+# Clicks on the display.
+canvas.bind("<Button-1>", on_scan_click)
 
 
 root.mainloop()
