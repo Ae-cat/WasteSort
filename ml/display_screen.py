@@ -309,9 +309,24 @@ for tag in ("compost_label", "recycle_label", "landfill_label"):
         )
         canvas.tag_lower(shadow, tag)
 
+# Restore scan button to original
+def reset_scan():
+    canvas.itemconfigure(
+        "scan_camera_icon", state="normal"
+    )
+    canvas.coords("scan_text", WIDTH // 2 + 18, 590)
+    canvas.itemconfigure(
+        "scan_text",
+        text="SCAN",
+        font=("Arial Black", 20)
+    )
+
 # SCAN button
 def on_scan_click(event):
     x, y = event.x, event.y
+    # To not have additional clicks on scan while in progress
+    if canvas.itemcget("scan_text", "text") == "SCANNING...":
+        return
     if 105 <= x <= 300 and 565 <= y <= 615:
         canvas.itemconfigure(
             "scan_camera_icon", state="hidden"
@@ -322,6 +337,9 @@ def on_scan_click(event):
             text="SCANNING...",
             font=("Arial Black", 14)
         )
+        # Test scanning for three seconds.
+        root.after(3000, reset_scan)
+
 # Clicks on the display.
 canvas.bind("<Button-1>", on_scan_click)
 
