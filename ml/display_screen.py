@@ -1,8 +1,9 @@
 # WasteSort Display Interface
 
 import tkinter as tk
-from PIL import Image, ImageTk, ImageFilter
+from PIL import Image, ImageTk, ImageFilter, ImageOps, ImageDraw
 from pathlib import Path
+from pi_demo import FrameSource, Classifier
 
 # Black outline to improve visibility.
 def add_outline(image):
@@ -20,9 +21,28 @@ def add_outline(image):
 WIDTH = 405
 HEIGHT = 720
 
+# circular camera preview.
+PREVIEW_SIZE = 175
+camera_mask = Image.new("L", (PREVIEW_SIZE, PREVIEW_SIZE), 0)
+ImageDraw.Draw(camera_mask).ellipse(
+    (0, 0, PREVIEW_SIZE - 1, PREVIEW_SIZE - 1),
+    fill=255
+)
+
+#Store connection to live camera feed and the latest frame for AI classification
+camera_source = None
+latest_frame = None
+
 # Design reference previously designed, now used as a background image for the WasteSort display interface
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+# model.
+CHECKPOINT_PATH = (
+    BASE_DIR / "reports" /
+    "week5_realwaste_layer4_seed42" /
+    "layer4" / "best.pt"
+)
+
 IMAGE_PATH = BASE_DIR / "docs" / "assets" / "display_screen.png"
 
 # To create window 
@@ -49,6 +69,14 @@ canvas = tk.Canvas(root, width=WIDTH, height=HEIGHT,
                    highlightthickness=0)
 canvas.pack()
 canvas.create_image(0, 0, image=background, anchor="nw")
+
+# Camera feed inside circular scan
+camera_preview = canvas.create_image(
+    WIDTH // 2,
+    346,
+    anchor="center",
+    tags="camera_preview"
+)
 
 # WasteSort title should be at the top center of the screen.
 
@@ -321,11 +349,49 @@ def reset_scan():
         font=("Arial Black", 20)
     )
 
+# Classify camera frame using trained AI model.
+def classify_item():
+    if latest_frame is None:
+        print("No camera frame available.")
+        reset_scan()
+        return
+    
+    try:
+        result = classifier.predict(latest_frame.copy())
+
+        # Print the prediction in the terminal for testing.
+        print("Detected:", result["label"])
+        print("Confidence:", f"{result['confidence']:.1%}")
+        print("Category:", result["category"])
+
+    except Exception as error:
+        print(f"Classification error: {error}")
+
+    finally:
+        reset_scan()
+
+# To give user time to place item before scan
+def scan_countdown(seconds):
+    if seconds > 0:
+        canvas.itemconfigure(
+            "scan_text",
+            text=str(seconds)
+        )
+
+        root.after(1000, lambda: scan_countdown(seconds - 1))
+    else:
+        canvas.itemconfigure(
+            "scan_text",
+            text="SCANNING..."
+        )
+
+        root.after(100, classify_item)
+
 # SCAN button
 def on_scan_click(event):
     x, y = event.x, event.y
     # To not have additional clicks on scan while in progress
-    if canvas.itemcget("scan_text", "text") == "SCANNING...":
+    if canvas.itemcget("scan_text", "text") != "SCAN":
         return
     if 105 <= x <= 300 and 565 <= y <= 615:
         canvas.itemconfigure(
@@ -337,11 +403,66 @@ def on_scan_click(event):
             text="SCANNING...",
             font=("Arial Black", 14)
         )
-        # Test scanning for three seconds.
-        root.after(3000, reset_scan)
+        # Start countdown before scanning to give user time to place item in scanner
+        scan_countdown(3)
 
 # Clicks on the display.
 canvas.bind("<Button-1>", on_scan_click)
 
+
+# Stops camera before closing
+def close_app():
+    if camera_source is not None:
+        camera_source.close()
+    root.destroy()
+
+# Window close button safely.
+root.protocol("WM_DELETE_WINDOW", close_app)
+
+
+# Camera preview inside the circular scanner
+def update_camera():
+    global latest_frame
+
+    # Camera read failures without crashing
+    try:
+        frame = camera_source.read()
+        latest_frame = frame.copy()
+    except Exception as error:
+        latest_frame = None
+        print(f"Camera error: {error}")
+        canvas.itemconfigure("camera_label", text="CAMERA UNAVAILABLE")
+        return
+
+    preview = ImageOps.fit(
+        Image.fromarray(frame),
+        (PREVIEW_SIZE, PREVIEW_SIZE)
+    )
+    preview.putalpha(camera_mask)
+
+    photo = ImageTk.PhotoImage(preview)
+    canvas.itemconfigure(camera_preview, image=photo)
+    canvas.camera_photo = photo
+
+    # Refresh every 100 milliseconds.
+    root.after(100, update_camera)
+
+# Load model for waste classification.
+classifier = Classifier(
+    checkpoint=CHECKPOINT_PATH,
+    threshold=0.60,
+    review_rule="any"
+)
+
+# Initialize camera and start live preview.
+try:
+    camera_source = FrameSource("opencv")
+    update_camera()
+except Exception as error:
+    print(f"Camera initialization failed: {error}")
+    canvas.itemconfigure(
+        "camera_label",
+        text="CAMERA UNAVAILABLE"
+    )
 
 root.mainloop()
