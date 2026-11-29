@@ -1,8 +1,19 @@
 # WasteSort Display Interface
 
 import tkinter as tk
-from PIL import Image, ImageTk
+from PIL import Image, ImageTk, ImageFilter
 from pathlib import Path
+
+# Black outline to improve visibility.
+def add_outline(image):
+    alpha = image.getchannel("A")
+    expanded = alpha.filter(ImageFilter.MaxFilter(3))
+
+    outline = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    outline.putalpha(expanded)
+
+    return Image.alpha_composite(outline, image)
+
 
 # Display dimensions so it works well on the display screen
 
@@ -217,5 +228,84 @@ canvas.create_image(
     image=camera_image,
     anchor="center"
 )
+
+# Landfill icon.
+landfill_path = BASE_DIR / "docs" / "assets" / "landfill_icon.png"
+landfill_icon = Image.open(landfill_path).convert("RGBA")
+landfill_icon = landfill_icon.crop(landfill_icon.getbbox())
+landfill_icon.thumbnail((64, 64), Image.Resampling.LANCZOS)
+landfill_icon = add_outline(landfill_icon)
+landfill_image = ImageTk.PhotoImage(landfill_icon)
+
+canvas.create_image(
+    80, 653,
+    image=landfill_image,
+    anchor="center",
+    tags="landfill_icon"
+)
+canvas.create_text(
+    80, 693,
+    text="LANDFILL",
+    font=("Arial", 12, "bold"),
+    fill="#FFFFFF",
+    tags="landfill_label"
+)
+
+# Recycle icon.
+recycle_path = BASE_DIR / "docs" / "assets" / "recycle_icon.png"
+recycle_icon = Image.open(recycle_path).convert("RGBA")
+recycle_icon = recycle_icon.crop(recycle_icon.getbbox())
+recycle_icon.thumbnail((64, 64), Image.Resampling.LANCZOS)
+recycle_icon = add_outline(recycle_icon)
+recycle_image = ImageTk.PhotoImage(recycle_icon)
+
+canvas.create_image(
+    WIDTH // 2, 653,
+    image=recycle_image,
+    anchor="center",
+    tags="recycle_icon"
+)
+canvas.create_text(
+    WIDTH // 2, 693,
+    text="RECYCLE",
+    font=("Arial", 12, "bold"),
+    fill="#FFFFFF",
+    tags="recycle_label"
+)
+
+#  Compost icon.
+compost_path = BASE_DIR / "docs" / "assets" / "compost_icon.png"
+compost_icon = Image.open(compost_path).convert("RGBA")
+compost_icon = compost_icon.crop(compost_icon.getbbox())
+compost_icon.thumbnail((96,96), Image.Resampling.LANCZOS)
+compost_icon = add_outline(compost_icon)
+compost_image = ImageTk.PhotoImage(compost_icon)
+
+canvas.create_image(
+    325, 653,
+    image=compost_image,
+    anchor="center",
+    tags="compost_icon"
+)
+canvas.create_text(
+    325, 693,
+    text="COMPOST",
+    font=("Arial", 12, "bold"),
+    fill="#FFFFFF",
+    tags="compost_label"
+)
+
+# Add black outline to category labels and icons so they are easier to read against the bright background
+for tag in ("compost_label", "recycle_label", "landfill_label"):
+    x, y = canvas.coords(tag)
+    for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+        shadow = canvas.create_text(
+            x + dx, y + dy,
+            text=canvas.itemcget(tag, "text"),
+            font=("Arial", 12, "bold"),
+            fill="#000000"
+        )
+        canvas.tag_lower(shadow, tag)
+
 
 root.mainloop()
