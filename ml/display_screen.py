@@ -39,4 +39,46 @@ canvas = tk.Canvas(root, width=WIDTH, height=HEIGHT,
 canvas.pack()
 canvas.create_image(0, 0, image=background, anchor="nw")
 
+# WasteSort title should be at the top center of the screen.
+
+canvas.create_text(
+    WIDTH // 2-15, 35,
+    text="WasteSort",
+    font=("Arial Black", 36),
+    fill="#F5F5F5",
+    anchor="center"
+)
+
+# Green leaf on the side of the title.
+# Same as the existing leaf icon but smaller size.
+
+leaf = Image.open(icon_path).convert("RGBA")
+leaf.thumbnail((42,42), Image.Resampling.LANCZOS)
+leaf_image = ImageTk.PhotoImage(leaf)
+
+canvas.create_image(
+    340, 44,
+    image=leaf_image,
+    anchor="center"
+)
+
+# Slogan is elow the WasteSort title.
+# Gold should be the final part of the message.
+
+canvas.create_text(
+    WIDTH // 2, 72,
+    text="OUR PLANET. OUR CHOICES.",
+    font=("Arial", 10, "italic"),
+    fill="#F5F5F5",
+    anchor="center"
+)
+
+canvas.create_text(
+    WIDTH // 2, 94,
+    text="OUR FUTURE.",
+    font=("Arial Black", 10, "italic"),
+    fill="#FFC94D",
+    anchor="center"
+)
+
 root.mainloop()
