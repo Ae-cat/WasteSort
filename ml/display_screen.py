@@ -81,4 +81,51 @@ canvas.create_text(
     anchor="center"
 )
 
+# Scanner design
+# Dashed circle to indicate the scanning area for the camera.
+
+for angle in range(0, 360, 20):
+    canvas.create_arc(
+        115, 258, 290, 433,
+        start=angle,
+        extent=12,
+        style=tk.ARC,
+        outline="#FFC94D",
+        width=2
+    )
+
+# Scanner corners to indicate the area where the camera will focus to detect
+
+corners = [
+    (108, 277, 108, 251, 134, 251),
+    (271, 251, 297, 251, 297, 277),
+    (297, 414, 297, 440, 271, 440),
+    (134, 440, 108, 440, 108, 414)
+]
+
+for corner in corners:
+    canvas.create_line(
+        *corner,
+        fill="#FFC94D",
+        width=3,
+        capstyle=tk.ROUND,
+        joinstyle=tk.ROUND
+    )
+
+
+# The plastic bottle to use as a visual guide to help users position their waste items.
+
+bottle_path = BASE_DIR / "docs" / "assets" / "bottle_outline.png"
+bottle = Image.open(bottle_path).convert("RGBA")
+bottle = bottle.crop(bottle.getbbox())
+bottle.thumbnail((75, 125), Image.Resampling.LANCZOS)
+bottle_image = ImageTk.PhotoImage(bottle)
+
+canvas.create_image(
+    WIDTH // 2, 346,
+    image=bottle_image,
+    anchor="center",
+    tags="bottle_guide"
+)
+
 root.mainloop()
