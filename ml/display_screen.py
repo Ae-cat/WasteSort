@@ -128,4 +128,94 @@ canvas.create_image(
     tags="bottle_guide"
 )
 
+# Cross helps users center items in the scanner.
+
+canvas.create_line(
+    137, 346, 267, 346,
+    fill="#BFC5C9",
+    width=1,
+    tags="cross"
+)
+
+canvas.create_line(
+    WIDTH // 2, 281, WIDTH // 2, 411,
+    fill="#BFC5C9",
+    width=1,
+    tags="cross"
+)
+
+# Label of camera that identifies the preview area of the scanner. 
+canvas.create_text(
+    WIDTH // 2, 505,
+    text="LIVE CAMERA",
+    font=("Arial", 10, "bold"),
+    fill="#FFFFFF",
+    tags="camera_label"
+)
+
+canvas.create_text(
+    WIDTH // 2, 525,
+    text="POSITION YOUR ITEM",
+    font=("Arial", 14, "bold"),
+    fill="#FFFFFF"
+)
+
+canvas.create_text(
+    WIDTH // 2, 545,
+    text="I N  T H E  S C A N N E R",
+    font=("Arial", 10),
+    fill="#FFFFFF"
+)
+
+# Runded SCAN button
+canvas.create_oval(
+    105, 565, 155, 615,
+    fill="#FFC94D", outline=""
+)
+canvas.create_rectangle(
+    130, 565, 275, 615,
+    fill="#FFC94D", outline=""
+)
+canvas.create_oval(
+    250, 565, 300, 615,
+    fill="#FFC94D", outline=""
+)
+canvas.create_arc(
+    105, 565, 155, 615,
+    start=90, extent=180,
+    style=tk.ARC, outline="#000000", width=2
+)
+canvas.create_arc(
+    250, 565, 300, 615,
+    start=-90, extent=180,
+    style=tk.ARC, outline="#000000", width=2
+)
+canvas.create_line(
+    130, 565, 275, 565,
+    fill="#000000", width=2
+)
+canvas.create_line(
+    130, 615, 275, 615,
+    fill="#000000", width=2
+)
+canvas.create_text(
+    WIDTH // 2 + 18, 590,
+    text="SCAN",
+    font=("Arial Black", 20),
+    fill="#101820"
+)
+
+# Camera icon in the scan button
+camera_path = BASE_DIR / "docs" / "assets" / "camera_outline.png"
+camera_icon = Image.open(camera_path).convert("RGBA")
+camera_icon = camera_icon.crop(camera_icon.getbbox())
+camera_icon.thumbnail((80,80), Image.Resampling.LANCZOS)
+camera_image = ImageTk.PhotoImage(camera_icon)
+
+canvas.create_image(
+    145, 588,
+    image=camera_image,
+    anchor="center"
+)
+
 root.mainloop()
