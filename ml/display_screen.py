@@ -1,6 +1,7 @@
 # WasteSort Display Interface
 
 import tkinter as tk
+from unittest import result
 from PIL import Image, ImageTk, ImageFilter, ImageOps, ImageDraw
 from pathlib import Path
 from pi_demo import FrameSource, Classifier
@@ -14,6 +15,13 @@ def add_outline(image):
     outline.putalpha(expanded)
 
     return Image.alpha_composite(outline, image)
+
+# White icon
+def make_white_icon(image):
+    image = image.convert("RGBA")
+    white_icon = Image.new("RGBA", image.size, "white")
+    white_icon.putalpha(image.getchannel("A"))
+    return white_icon
 
 
 # Display dimensions so it works well on the display screen
@@ -196,14 +204,16 @@ canvas.create_text(
     WIDTH // 2, 525,
     text="POSITION YOUR ITEM",
     font=("Arial", 14, "bold"),
-    fill="#FFFFFF"
+    fill="#FFFFFF",
+    tags="position_label"
 )
 
 canvas.create_text(
     WIDTH // 2, 545,
     text="I N  T H E  S C A N N E R",
     font=("Arial", 10),
-    fill="#FFFFFF"
+    fill="#FFFFFF",
+    tags="scanner_label"
 )
 
 # Runded SCAN button
@@ -337,6 +347,89 @@ for tag in ("compost_label", "recycle_label", "landfill_label"):
         )
         canvas.tag_lower(shadow, tag)
 
+# White icons for result circles.
+result_icons = {
+    "Recyclable": ImageTk.PhotoImage(
+        make_white_icon(recycle_icon)
+    ),
+    "Compost": ImageTk.PhotoImage(
+        make_white_icon(compost_icon)
+    ),
+    "Landfill": ImageTk.PhotoImage(
+        make_white_icon(landfill_icon)
+    )
+}
+
+# Background colors for classifications
+RESULT_COLORS = {
+    "Recyclable": "#185FA5",
+    "Compost": "#3B6D11",
+    "Landfill": "#A32D2D",
+    "Needs review": "#A67C00"
+}
+
+# Circular background for classification
+result_circle = canvas.create_oval(
+    110, 253, 295, 438,
+    fill="#185FA5",
+    outline="",
+    state="hidden"
+)
+
+# Show the correct icon in white
+result_icon = canvas.create_image(
+    WIDTH // 2, 315,
+    anchor="center",
+    state="hidden"
+)
+
+# Show the predicted category
+result_category = canvas.create_text(
+    WIDTH // 2, 365,
+    text="",
+    font=("Arial Black", 12),
+    fill="#FFFFFF",
+    anchor="center",
+    state="hidden"
+)
+
+# Show corresponding waste bin
+result_bin = canvas.create_text(
+    WIDTH // 2, 389,
+    text="",
+    font=("Arial", 9),
+    fill="#FFFFFF",
+    anchor="center",
+    width=135,
+    justify="center",
+    state="hidden"
+)
+RESULT_BINS = {
+    "Recyclable": "Place in the blue bin",
+    "Compost": "Place in the green bin",
+    "Landfill": "Place in the red bin",
+    "Needs review": "Please scan again"
+}
+
+# Warning triangle for needs review
+review_symbol = canvas.create_polygon(
+    202, 280,
+    170, 337,
+    234, 337,
+    fill="",
+    outline="#FFFFFF",
+    width=4,
+    state="hidden"
+)
+
+review_mark = canvas.create_text(
+    WIDTH // 2, 317,
+    text="!",
+    font=("Arial Black", 26),
+    fill="#FFFFFF",
+    state="hidden"
+)
+
 # Restore scan button to original
 def reset_scan():
     canvas.itemconfigure(
@@ -349,6 +442,96 @@ def reset_scan():
         font=("Arial Black", 20)
     )
 
+# Hide result and restore scanner.
+def hide_result():
+    canvas.itemconfigure(result_circle, state="hidden")
+    canvas.itemconfigure(result_icon, state="hidden")
+    canvas.itemconfigure(result_category, state="hidden")
+    canvas.itemconfigure(result_bin, state="hidden")
+    canvas.itemconfigure(review_symbol, state="hidden")
+    canvas.itemconfigure(review_mark, state="hidden")
+
+     # Back to original scanner
+    canvas.itemconfigure(
+        "camera_label",
+        text="LIVE CAMERA" if latest_frame is not None
+        else "CAMERA UNAVAILABLE"
+    )
+
+    canvas.itemconfigure(
+        "position_label",
+        text="POSITION YOUR ITEM"
+    )
+
+    canvas.itemconfigure(
+        "scanner_label",
+        text="I N  T H E  S C A N N E R"
+    )
+    # Restore button
+    reset_scan()
+
+#show the result
+def show_result(result):
+    category = result["category"]
+
+    # background color.
+    canvas.itemconfigure(
+        result_circle,
+        fill=RESULT_COLORS[category],
+        state="normal"
+    )
+
+    #name.
+    canvas.itemconfigure(
+        result_category,
+        text=category.upper(),
+        state="normal"
+    )
+
+    # correct bin
+    canvas.itemconfigure(
+        result_bin,
+        text=RESULT_BINS[category],
+        state="normal"
+    )
+
+     # symbol
+    if category == "Needs review":
+        canvas.itemconfigure(result_icon, state="hidden")
+        canvas.itemconfigure(review_symbol, state="normal")
+        canvas.itemconfigure(review_mark, state="normal")
+    else:
+        canvas.itemconfigure(review_symbol, state="hidden")
+        canvas.itemconfigure(review_mark, state="hidden")
+
+        canvas.itemconfigure(
+            result_icon,
+            image=result_icons[category],
+            state="normal"
+        )
+    # Detected item and model confidence
+    canvas.itemconfigure(
+        "camera_label",
+        text="SCAN COMPLETE"
+    )
+
+    canvas.itemconfigure(
+        "position_label",
+        text=f"DETECTED: {result['label'].upper()}"
+    )
+
+    canvas.itemconfigure(
+        "scanner_label",
+        text=f"CONFIDENCE: {result['confidence']:.1%}"
+    )
+     # classification complete.
+    canvas.itemconfigure(
+        "scan_text",
+        text="COMPLETE"
+    )
+    # result visible
+    root.after(10000, hide_result)
+
 # Classify camera frame using trained AI model.
 def classify_item():
     if latest_frame is None:
@@ -358,16 +541,40 @@ def classify_item():
     
     try:
         result = classifier.predict(latest_frame.copy())
+       # TEST
+        # result = {
+        #     "label": "Plastic",
+        #     "confidence": 0.95,
+        #     "category": "Recyclable"
+        # }
+        # TEST
+        # result = {
+        #     "label": "Food Organics",
+        #     "confidence": 0.92,
+        #     "category": "Compost"
+        # }
+        # TEST
+        # result = {
+        #     "label": "Textile Trash",
+        #     "confidence": 0.93,
+        #     "category": "Landfill"
+        # }
+        # TEST
+        # result = {
+        #     "label": "Plastic",
+        #     "confidence": 0.42,
+        #     "category": "Needs review"
+        # }
+    
 
         # Print the prediction in the terminal for testing.
         print("Detected:", result["label"])
         print("Confidence:", f"{result['confidence']:.1%}")
         print("Category:", result["category"])
+        show_result(result)
 
     except Exception as error:
         print(f"Classification error: {error}")
-
-    finally:
         reset_scan()
 
 # To give user time to place item before scan
