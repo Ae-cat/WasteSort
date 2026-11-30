@@ -5,6 +5,7 @@ from unittest import result
 from PIL import Image, ImageTk, ImageFilter, ImageOps, ImageDraw
 from pathlib import Path
 from pi_demo import FrameSource, Classifier
+import platform
 
 # Black outline to improve visibility.
 def add_outline(image):
@@ -663,7 +664,10 @@ classifier = Classifier(
 
 # Initialize camera and start live preview.
 try:
-    camera_source = FrameSource("opencv")
+    # Camera based on system.
+    camera_type = "picamera2" if platform.system() == "Linux" else "opencv"
+    camera_source = FrameSource(camera_type)
+    
     update_camera()
 except Exception as error:
     print(f"Camera initialization failed: {error}")
