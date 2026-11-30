@@ -30,8 +30,17 @@ def make_white_icon(image):
 WIDTH = 405
 HEIGHT = 720
 
+DESIGN_WIDTH = WIDTH
+DESIGN_HEIGHT = HEIGHT
+
+SCALE = 720 / DESIGN_WIDTH if platform.system() == "Linux" else 1.0
+
+# original design to device coordinates to be able to have full screen on Raspberry Pi
+def scale(value):
+    return round(value * SCALE)
+
 # circular camera preview.
-PREVIEW_SIZE = 175
+PREVIEW_SIZE = scale(175)
 camera_mask = Image.new("L", (PREVIEW_SIZE, PREVIEW_SIZE), 0)
 ImageDraw.Draw(camera_mask).ellipse(
     (0, 0, PREVIEW_SIZE - 1, PREVIEW_SIZE - 1),
@@ -63,26 +72,57 @@ icon_path = BASE_DIR / "docs" / "assets" / "wastesort_icon.png"
 app_icon = tk.PhotoImage(file=str(icon_path))
 root.iconphoto(True, app_icon)
 
-root.geometry(f"{WIDTH}x{HEIGHT}")
+# Set window size
+root.geometry(f"{round(WIDTH * SCALE)}x{round(HEIGHT * SCALE)}")
 root.resizable(False, False)
+
+# To have fullscreen on Raspberry Pi.
+if platform.system() == "Linux":
+    root.attributes("-fullscreen", True)
+    root.bind("<Escape>", lambda event: close_app())
 
 # To load design
 
 image = Image.open(IMAGE_PATH)
-image = image.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+image = image.resize(
+    (round(WIDTH * SCALE), round(HEIGHT * SCALE)),
+    Image.Resampling.LANCZOS
+)
 background = ImageTk.PhotoImage(image)
 
 # To display the image
 
-canvas = tk.Canvas(root, width=WIDTH, height=HEIGHT,
-                   highlightthickness=0)
+canvas = tk.Canvas(
+    root,
+    width=round(WIDTH * SCALE),
+    height=round(HEIGHT * SCALE),
+    highlightthickness=0
+)
 canvas.pack()
+
+# close button touchscreen fullscreen mode.
+if platform.system() == "Linux":
+    close_button = tk.Button(
+        root,
+        text="✕",
+        font=("Arial", 16, "bold"),
+        bg="#101820",
+        fg="#FFFFFF",
+        relief="flat",
+        command=lambda: close_app()
+    )
+
+    close_button.place(
+        relx=0.98,
+        rely=0.01,
+        anchor="ne"
+    )
+
 canvas.create_image(0, 0, image=background, anchor="nw")
 
 # Camera feed inside circular scan
 camera_preview = canvas.create_image(
-    WIDTH // 2,
-    346,
+    scale(WIDTH // 2), scale(346),
     anchor="center",
     tags="camera_preview"
 )
@@ -90,9 +130,9 @@ camera_preview = canvas.create_image(
 # WasteSort title should be at the top center of the screen.
 
 canvas.create_text(
-    WIDTH // 2-15, 35,
+    scale(WIDTH // 2 - 15), scale(35),
     text="WasteSort",
-    font=("Arial Black", 36),
+    font=("Arial Black", scale(36)),
     fill="#F5F5F5",
     anchor="center"
 )
@@ -101,11 +141,14 @@ canvas.create_text(
 # Same as the existing leaf icon but smaller size.
 
 leaf = Image.open(icon_path).convert("RGBA")
-leaf.thumbnail((42,42), Image.Resampling.LANCZOS)
+leaf.thumbnail(
+    (scale(42), scale(42)),
+    Image.Resampling.LANCZOS
+)
 leaf_image = ImageTk.PhotoImage(leaf)
 
 canvas.create_image(
-    340, 44,
+    scale(340), scale(44),
     image=leaf_image,
     anchor="center"
 )
@@ -114,17 +157,17 @@ canvas.create_image(
 # Gold should be the final part of the message.
 
 canvas.create_text(
-    WIDTH // 2, 72,
+    scale(WIDTH // 2), scale(72),
     text="OUR PLANET. OUR CHOICES.",
-    font=("Arial", 10, "italic"),
+    font=("Arial", scale(10), "italic"),
     fill="#F5F5F5",
     anchor="center"
 )
 
 canvas.create_text(
-    WIDTH // 2, 94,
+    scale(WIDTH // 2), scale(94),
     text="OUR FUTURE.",
-    font=("Arial Black", 10, "italic"),
+    font=("Arial Black", scale(10), "italic"),
     fill="#FFC94D",
     anchor="center"
 )
@@ -134,12 +177,13 @@ canvas.create_text(
 
 for angle in range(0, 360, 20):
     canvas.create_arc(
-        115, 258, 290, 433,
+        scale(115), scale(258),
+        scale(290), scale(433),
         start=angle,
         extent=12,
         style=tk.ARC,
         outline="#FFC94D",
-        width=2
+        width=scale(2)
     )
 
 # Scanner corners to indicate the area where the camera will focus to detect
@@ -153,9 +197,9 @@ corners = [
 
 for corner in corners:
     canvas.create_line(
-        *corner,
+        *(scale(value) for value in corner),
         fill="#FFC94D",
-        width=3,
+        width=scale(3),
         capstyle=tk.ROUND,
         joinstyle=tk.ROUND
     )
@@ -166,11 +210,14 @@ for corner in corners:
 bottle_path = BASE_DIR / "docs" / "assets" / "bottle_outline.png"
 bottle = Image.open(bottle_path).convert("RGBA")
 bottle = bottle.crop(bottle.getbbox())
-bottle.thumbnail((75, 125), Image.Resampling.LANCZOS)
+bottle.thumbnail(
+    (scale(75), scale(125)),
+    Image.Resampling.LANCZOS
+)
 bottle_image = ImageTk.PhotoImage(bottle)
 
 canvas.create_image(
-    WIDTH // 2, 346,
+    scale(WIDTH // 2), scale(346),
     image=bottle_image,
     anchor="center",
     tags="bottle_guide"
@@ -179,79 +226,92 @@ canvas.create_image(
 # Cross helps users center items in the scanner.
 
 canvas.create_line(
-    137, 346, 267, 346,
+    scale(137), scale(346),
+    scale(267), scale(346),
     fill="#BFC5C9",
-    width=1,
+    width=scale(1),
     tags="cross"
 )
 
 canvas.create_line(
-    WIDTH // 2, 281, WIDTH // 2, 411,
+    scale(WIDTH // 2), scale(281),
+    scale(WIDTH // 2), scale(411),
     fill="#BFC5C9",
-    width=1,
+    width=scale(1),
     tags="cross"
 )
 
 # Label of camera that identifies the preview area of the scanner. 
 canvas.create_text(
-    WIDTH // 2, 505,
+    scale(WIDTH // 2), scale(505),
     text="LIVE CAMERA",
-    font=("Arial", 10, "bold"),
+    font=("Arial", scale(10), "bold"),
     fill="#FFFFFF",
     tags="camera_label"
 )
 
 canvas.create_text(
-    WIDTH // 2, 525,
+    scale(WIDTH // 2), scale(525),
     text="POSITION YOUR ITEM",
-    font=("Arial", 14, "bold"),
+    font=("Arial", scale(14), "bold"),
     fill="#FFFFFF",
     tags="position_label"
 )
 
 canvas.create_text(
-    WIDTH // 2, 545,
+    scale(WIDTH // 2), scale(545),
     text="I N  T H E  S C A N N E R",
-    font=("Arial", 10),
+    font=("Arial", scale(10)),
     fill="#FFFFFF",
     tags="scanner_label"
 )
 
 # Runded SCAN button
 canvas.create_oval(
-    105, 565, 155, 615,
+    scale(105), scale(565),
+    scale(155), scale(615),
     fill="#FFC94D", outline=""
 )
 canvas.create_rectangle(
-    130, 565, 275, 615,
+    scale(130), scale(565),
+    scale(275), scale(615),
     fill="#FFC94D", outline=""
 )
 canvas.create_oval(
-    250, 565, 300, 615,
+    scale(250), scale(565),
+    scale(300), scale(615),
     fill="#FFC94D", outline=""
 )
 canvas.create_arc(
-    105, 565, 155, 615,
+    scale(105), scale(565),
+    scale(155), scale(615),
     start=90, extent=180,
-    style=tk.ARC, outline="#000000", width=2
+    style=tk.ARC,
+    outline="#000000",
+    width=scale(2)
 )
 canvas.create_arc(
-    250, 565, 300, 615,
+    scale(250), scale(565),
+    scale(300), scale(615),
     start=-90, extent=180,
-    style=tk.ARC, outline="#000000", width=2
+    style=tk.ARC,
+    outline="#000000",
+    width=scale(2)
 )
 canvas.create_line(
-    130, 565, 275, 565,
-    fill="#000000", width=2
+    scale(130), scale(565),
+    scale(275), scale(565),
+    fill="#000000", width=scale(2)
 )
 canvas.create_line(
-    130, 615, 275, 615,
-    fill="#000000", width=2
+    scale(130), scale(615),
+    scale(275), scale(615),
+    fill="#000000", width=scale(2)
 )
 canvas.create_text(
-    WIDTH // 2 + 18, 590,
+    scale(WIDTH // 2 + 18), scale(590),
     text="SCAN",
-    font=("Arial Black", 20),
+    font=("Arial Black", scale(20)),
     fill="#101820",
     tags="scan_text"
 )
@@ -260,11 +320,14 @@ canvas.create_text(
 camera_path = BASE_DIR / "docs" / "assets" / "camera_outline.png"
 camera_icon = Image.open(camera_path).convert("RGBA")
 camera_icon = camera_icon.crop(camera_icon.getbbox())
-camera_icon.thumbnail((80,80), Image.Resampling.LANCZOS)
+camera_icon.thumbnail(
+    (scale(80), scale(80)),
+    Image.Resampling.LANCZOS
+)
 camera_image = ImageTk.PhotoImage(camera_icon)
 
 canvas.create_image(
-    145, 588,
+    scale(145), scale(588),
     image=camera_image,
     anchor="center",
     tags="scan_camera_icon"
@@ -274,20 +337,23 @@ canvas.create_image(
 landfill_path = BASE_DIR / "docs" / "assets" / "landfill_icon.png"
 landfill_icon = Image.open(landfill_path).convert("RGBA")
 landfill_icon = landfill_icon.crop(landfill_icon.getbbox())
-landfill_icon.thumbnail((64, 64), Image.Resampling.LANCZOS)
+landfill_icon.thumbnail(
+    (scale(64), scale(64)),
+    Image.Resampling.LANCZOS
+)
 landfill_icon = add_outline(landfill_icon)
 landfill_image = ImageTk.PhotoImage(landfill_icon)
 
 canvas.create_image(
-    80, 653,
+    scale(80), scale(653),
     image=landfill_image,
     anchor="center",
     tags="landfill_icon"
 )
 canvas.create_text(
-    80, 693,
+    scale(80), scale(693),
     text="LANDFILL",
-    font=("Arial", 12, "bold"),
+    font=("Arial", scale(12), "bold"),
     fill="#FFFFFF",
     tags="landfill_label"
 )
@@ -296,20 +362,23 @@ canvas.create_text(
 recycle_path = BASE_DIR / "docs" / "assets" / "recycle_icon.png"
 recycle_icon = Image.open(recycle_path).convert("RGBA")
 recycle_icon = recycle_icon.crop(recycle_icon.getbbox())
-recycle_icon.thumbnail((64, 64), Image.Resampling.LANCZOS)
+recycle_icon.thumbnail(
+    (scale(64), scale(64)),
+    Image.Resampling.LANCZOS
+)
 recycle_icon = add_outline(recycle_icon)
 recycle_image = ImageTk.PhotoImage(recycle_icon)
 
 canvas.create_image(
-    WIDTH // 2, 653,
+    scale(WIDTH // 2), scale(653),
     image=recycle_image,
     anchor="center",
     tags="recycle_icon"
 )
 canvas.create_text(
-    WIDTH // 2, 693,
+    scale(WIDTH // 2), scale(693),
     text="RECYCLE",
-    font=("Arial", 12, "bold"),
+    font=("Arial", scale(12), "bold"),
     fill="#FFFFFF",
     tags="recycle_label"
 )
@@ -318,20 +387,23 @@ canvas.create_text(
 compost_path = BASE_DIR / "docs" / "assets" / "compost_icon.png"
 compost_icon = Image.open(compost_path).convert("RGBA")
 compost_icon = compost_icon.crop(compost_icon.getbbox())
-compost_icon.thumbnail((96,96), Image.Resampling.LANCZOS)
+compost_icon.thumbnail(
+    (scale(96), scale(96)),
+    Image.Resampling.LANCZOS
+)
 compost_icon = add_outline(compost_icon)
 compost_image = ImageTk.PhotoImage(compost_icon)
 
 canvas.create_image(
-    325, 653,
+    scale(325), scale(653),
     image=compost_image,
     anchor="center",
     tags="compost_icon"
 )
 canvas.create_text(
-    325, 693,
+    scale(325), scale(693),
     text="COMPOST",
-    font=("Arial", 12, "bold"),
+    font=("Arial", scale(12), "bold"),
     fill="#FFFFFF",
     tags="compost_label"
 )
@@ -341,9 +413,9 @@ for tag in ("compost_label", "recycle_label", "landfill_label"):
     x, y = canvas.coords(tag)
     for dx, dy in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
         shadow = canvas.create_text(
-            x + dx, y + dy,
+            x + scale(dx), y + scale(dy),
             text=canvas.itemcget(tag, "text"),
-            font=("Arial", 12, "bold"),
+            font=("Arial", scale(12), "bold"),
             fill="#000000"
         )
         canvas.tag_lower(shadow, tag)
@@ -371,24 +443,23 @@ RESULT_COLORS = {
 
 # Circular background for classification
 result_circle = canvas.create_oval(
-    110, 253, 295, 438,
+    scale(110), scale(253),
+    scale(295), scale(438),
     fill="#185FA5",
     outline="",
     state="hidden"
 )
-
 # Show the correct icon in white
 result_icon = canvas.create_image(
-    WIDTH // 2, 315,
+    scale(WIDTH // 2), scale(315),
     anchor="center",
     state="hidden"
 )
-
 # Show the predicted category
 result_category = canvas.create_text(
-    WIDTH // 2, 365,
+    scale(WIDTH // 2), scale(365),
     text="",
-    font=("Arial Black", 12),
+    font=("Arial Black", scale(12)),
     fill="#FFFFFF",
     anchor="center",
     state="hidden"
@@ -396,12 +467,12 @@ result_category = canvas.create_text(
 
 # Show corresponding waste bin
 result_bin = canvas.create_text(
-    WIDTH // 2, 389,
+    scale(WIDTH // 2), scale(389),
     text="",
-    font=("Arial", 9),
+    font=("Arial", scale(9)),
     fill="#FFFFFF",
     anchor="center",
-    width=135,
+    width=scale(135),
     justify="center",
     state="hidden"
 )
@@ -414,33 +485,34 @@ RESULT_BINS = {
 
 # Warning triangle for needs review
 review_symbol = canvas.create_polygon(
-    202, 280,
-    170, 337,
-    234, 337,
+    scale(202), scale(280),
+    scale(170), scale(337),
+    scale(234), scale(337),
     fill="",
     outline="#FFFFFF",
-    width=4,
+    width=scale(4),
     state="hidden"
 )
 
 review_mark = canvas.create_text(
-    WIDTH // 2, 317,
+    scale(WIDTH // 2), scale(317),
     text="!",
-    font=("Arial Black", 26),
+    font=("Arial Black", scale(26)),
     fill="#FFFFFF",
     state="hidden"
 )
 
 # Restore scan button to original
 def reset_scan():
-    canvas.itemconfigure(
-        "scan_camera_icon", state="normal"
+    canvas.itemconfigure("scan_camera_icon", state="normal")
+    canvas.coords(
+        "scan_text",
+        scale(WIDTH // 2 + 18), scale(590)
     )
-    canvas.coords("scan_text", WIDTH // 2 + 18, 590)
     canvas.itemconfigure(
         "scan_text",
         text="SCAN",
-        font=("Arial Black", 20)
+        font=("Arial Black", scale(20))
     )
 
 # Hide result and restore scanner.
@@ -601,15 +673,18 @@ def on_scan_click(event):
     # To not have additional clicks on scan while in progress
     if canvas.itemcget("scan_text", "text") != "SCAN":
         return
-    if 105 <= x <= 300 and 565 <= y <= 615:
+    if scale(105) <= x <= scale(300) and scale(565) <= y <= scale(615):
         canvas.itemconfigure(
             "scan_camera_icon", state="hidden"
         )
-        canvas.coords("scan_text", WIDTH // 2, 590)
+        canvas.coords(
+            "scan_text",
+            scale(WIDTH // 2), scale(590)
+        )
         canvas.itemconfigure(
             "scan_text",
             text="SCANNING...",
-            font=("Arial Black", 14)
+            font=("Arial Black", scale(14))
         )
         # Start countdown before scanning to give user time to place item in scanner
         scan_countdown(3)
