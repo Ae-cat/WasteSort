@@ -4,7 +4,7 @@ import tkinter as tk
 from unittest import result
 from PIL import Image, ImageTk, ImageFilter, ImageOps, ImageDraw
 from pathlib import Path
-from pi_demo import FrameSource, Classifier
+from pi_demo import FrameSource, Classifier, Arduino
 import platform
 
 # Black outline to improve visibility.
@@ -524,6 +524,9 @@ def hide_result():
     canvas.itemconfigure(review_symbol, state="hidden")
     canvas.itemconfigure(review_mark, state="hidden")
 
+    # Turn off LEDs when result screen resets
+    arduino.send(b"X")
+
      # Back to original scanner
     canvas.itemconfigure(
         "camera_label",
@@ -546,6 +549,14 @@ def hide_result():
 #show the result
 def show_result(result):
     category = result["category"]
+     # classification results to Arduino LED
+    led_commands = {
+        "Recyclable": b"R",
+        "Landfill": b"L",
+        "Compost": b"C",
+        "Needs review": b"X"
+    }
+    arduino.send(led_commands.get(category, b"X"))
 
     # background color.
     canvas.itemconfigure(
@@ -695,6 +706,7 @@ canvas.bind("<Button-1>", on_scan_click)
 
 # Stops camera before closing
 def close_app():
+    arduino.close()
     if camera_source is not None:
         camera_source.close()
     root.destroy()
@@ -736,6 +748,7 @@ classifier = Classifier(
     threshold=0.60,
     review_rule="any"
 )
+arduino = Arduino()
 
 # Initialize camera and start live preview.
 try:
