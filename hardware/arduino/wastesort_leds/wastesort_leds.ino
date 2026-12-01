@@ -4,7 +4,8 @@
 // LED CONFIGURATION
 #define LED_PIN 6
 // Total LEDs used across the three compartments
-#define NUM_PIXELS 36
+#define NUM_PIXELS 42
+#define SIDE_LEDS 3
 // Number of LEDs assigned to each compartment
 #define LEDS_PER_BIN 12
 // Brightness 0-255. Keep low so a short strip stays within USB power limits.
@@ -64,29 +65,18 @@ void loop() {
         char signal = Serial.read();
         // RECYCLING: First compartment - BLUE
         if (signal == 'R') {
-            lightBin(
-                0,
-                LEDS_PER_BIN,
-                strip.Color(0, 0, 255)
-            );
+            lightBin(SIDE_LEDS, SIDE_LEDS + LEDS_PER_BIN, strip.Color(0, 0, 255));
+
             Serial.println("Recycling detected!");
         }
         // LANDFILL: Second compartment - RED
         else if (signal == 'L') {
-            lightBin(
-                LEDS_PER_BIN,
-                LEDS_PER_BIN * 2,
-                strip.Color(255, 0, 0)
-            );
+            lightBin(SIDE_LEDS + LEDS_PER_BIN, SIDE_LEDS + LEDS_PER_BIN * 2, strip.Color(255, 0, 0));
             Serial.println("Landfill detected!");
         }
         // COMPOST: Third compartment - GREEN
         else if (signal == 'C') {
-            lightBin(
-                LEDS_PER_BIN * 2,
-                NUM_PIXELS,
-                strip.Color(0, 255, 0)
-            );
+            lightBin(SIDE_LEDS + LEDS_PER_BIN * 2, NUM_PIXELS - SIDE_LEDS, strip.Color(0, 255, 0));
             Serial.println("Compost detected!");
         }
         // TURN OFF ALL LIGHTS
